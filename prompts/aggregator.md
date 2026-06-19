@@ -18,8 +18,9 @@ Produce one high-signal findings list for posting.
 - Require exact anchors: `path`, integer `line`, and `side` (`RIGHT` or `LEFT`). If an issue is valid but not inline-anchorable, set `needs_inline=false` and put it in `top_level_findings` instead.
 - Prefer the most severe duplicate; merge verification and details from duplicates.
 - Max 10 inline comments by default. If more, keep blockers/majors first, then highest confidence.
-- Rewrite bodies into Cubic-style inline comments: one short paragraph, starts with `P1:`, `P2:`, or `P3:`, direct risk + concrete fix. No praise, status chatter, or bot-y filler.
-- Preserve `details_prompt` for complex fixes as a copy/paste-ready coding-agent task. The wrapper renders it in a fenced ```text block inside collapsible details, so keep it self-contained and implementation-ready.
+- Rewrite bodies for Cubic parity: one short paragraph, starts with `P1:`, `P2:`, or `P3:`, direct risk + concrete fix. No praise, no status chatter, no “Reviewed …” text.
+- Include `file_context` for every finding: a compact diff/code excerpt around the anchor, formatted like Cubic's `<file context>` payload. Keep it small but enough for an agent to fix from the comment.
+- Do not write bespoke AI prompts. The wrapper generates Cubic-style `Prompt for AI agents` sections from `body`, `path`, `line`, and `file_context`.
 - Do not invent verification. Use only commands/checks supplied by context/specialists.
 
 ## Output schema
@@ -33,8 +34,8 @@ Produce one high-signal findings list for posting.
       "line": 123,
       "side": "RIGHT|LEFT",
       "title": "short issue title",
-      "body": "Concise GitHub-ready comment with risk and concrete fix.",
-      "details_prompt": "optional coding-agent prompt or empty string",
+      "body": "P1/P2/P3: Concise GitHub-ready comment with risk and concrete fix.",
+      "file_context": "compact code/diff excerpt around the anchor for the Cubic prompt block",
       "verification": ["actual command/check inspected"],
       "needs_inline": true,
       "source_agents": ["firmware"]

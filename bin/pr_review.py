@@ -13,6 +13,7 @@ import argparse
 import datetime as dt
 import difflib
 import fnmatch
+import html
 import json
 import os
 import re
@@ -256,25 +257,41 @@ def finding_priority(finding: dict[str, Any]) -> str:
     return "P3"
 
 
-def format_comment_body(finding: dict[str, Any]) -> str:
-    body = str(finding.get("body") or finding.get("message") or "").strip()
-    title = str(finding.get("title") or "").strip()
-    prefix = finding_priority(finding)
-    if not body.startswith(("P0:", "P1:", "P2:", "P3:")):
-        if title and title not in body:
-            body = f"{prefix}: {title} — {body}"
-        else:
-            body = f"{prefix}: {body}"
+def finding_message(finding: dict[str, Any]) -> str:
+    body = str(finding.get("body") or finding.get("message") or finding.get("title") or "").strip()
+    return re.sub(r"^P[0-3]:\s*", "", body).strip()
 
-    prompt = str(finding.get("details_prompt") or "").strip()
-    if prompt:
-        body += (
-            "\n\n<details><summary>Prompt for AI agents</summary>\n\n"
-            "```text\n"
-            f"{prompt.rstrip()}\n"
-            "```\n\n"
-            "</details>"
-        )
+
+def priority_comment(finding: dict[str, Any]) -> str:
+    body = finding_message(finding)
+    return body if body.startswith(("P0:", "P1:", "P2:", "P3:")) else f"{finding_priority(finding)}: {body}"
+
+
+def cubic_file_context(finding: dict[str, Any]) -> str:
+    context = str(finding.get("file_context") or finding.get("context") or "").strip()
+    path = finding.get("path")
+    line = finding.get("line") or finding.get("new_line") or finding.get("old_line")
+    if context:
+        return context
+    if path and line:
+        return f"{path}:{line}"
+    return str(path or "").strip()
+
+
+def format_comment_body(finding: dict[str, Any]) -> str:
+    line = finding.get("line") or finding.get("new_line") or finding.get("old_line")
+    path = str(finding.get("path") or "").strip()
+    message = finding_message(finding)
+    body = priority_comment(finding)
+    context = cubic_file_context(finding)
+    body += (
+        "\nPrompt for AI agents\n"
+        f"Check if this issue is valid — if so, understand the root cause and fix it. At {path}, line {line}:\n"
+        f"<comment>{html.escape(message)}</comment>\n"
+        "<file context>\n\n"
+        f"{context}\n\n"
+        "</file context>"
+    )
     return body
 
 
@@ -301,13 +318,41 @@ def build_review_body(findings: list[dict[str, Any]], status_payload: dict[str, 
     plural_file = "file" if len(files) == 1 else "files"
     lines = [
         f"{len(findings)} {plural_issue} found across {len(files)} {plural_file}",
-        "",
         f"Confidence score: {score}/5",
     ]
+    for f in findings[:10]:
+        path = f.get("path")
+        message = finding_message(f)
+        lines.append(f"In {path}, {message}")
+
+    lines.extend([
+        "",
+        "Prompt for AI agents (unresolved issues)",
+        "Check if these issues are valid — if so, understand the root cause of each and fix them. If appropriate, use sub-agents to investigate and fix each issue separately.",
+    ])
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for f in findings[:10]:
+        grouped.setdefault(str(f.get("path") or ""), []).append(f)
+    for path, fs in grouped.items():
+        lines.append(f'<file name="{html.escape(path)}">')
+        lines.append("")
+        for i, f in enumerate(fs, 1):
+            line = f.get("line") or f.get("new_line") or f.get("old_line")
+            lines.append(f'<violation number="{i}" location="{html.escape(path)}:{line}">')
+            lines.append("")
+            lines.append(f"{html.escape(priority_comment(f))}</violation>")
+            lines.append("")
+        lines.append("</file>")
+    lines.extend([
+        "Shadow auto-approve: would not auto-approve because issues were found.",
+        "",
+        "Tip: cubic can generate docs of your entire codebase and keep them up to date. Try it here.",
+        "Re-trigger cubic",
+    ])
     if status_payload:
         resolved = [s for s in status_payload.get("statuses", []) if s.get("status") == "resolved" and s.get("confidence") != "low"]
         if resolved:
-            lines.extend(["", f"Resolved from prior review: {len(resolved)}"])
+            lines.append(f"Resolved from prior review: {len(resolved)}")
     return "\n".join(lines).strip() + "\n"
 
 

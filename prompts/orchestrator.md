@@ -42,22 +42,19 @@ Skip and report `skipped` if:
 12. Send a concise Telegram summary: PR URL, head SHA, findings count by severity, actual checks run, post result/fallback used.
 
 ## Comment style
-- Cubic-style, like the screenshot baseline: terse top-level body only when there are findings (`N issues found across M files`, blank line, `Confidence score: X/5`). Do not post “no findings”/status-only review comments.
-- Inline comments are the real review: concise, direct, mildly punchy, no corporate filler.
+- Mirror Cubic transcripts exactly, not generic GitHub-review style.
+- Top-level review body when findings exist:
+  1. `<N> issue(s) found across <M> file(s)`
+  2. `Confidence score: <X>/5`
+  3. One plain paragraph per issue: `In <path>, <risk/fix sentence>`
+  4. `Prompt for AI agents (unresolved issues)` followed by Cubic XML-ish `<file>` / `<violation>` blocks.
+  5. `Shadow auto-approve: would not auto-approve because issues were found.` plus the Cubic tip/re-trigger footer.
+- Do not post “no findings”/status-only review comments.
+- Inline comments are the real review: concise, direct, no corporate filler.
 - Only actionable comments. No generic “consider” or style nits unless they hide a real bug.
 - Inline comments must be anchored to exact changed lines validated by the wrapper.
 - Each inline comment starts with `P1:`, `P2:`, or `P3:` and states risk + concrete fix in one short paragraph.
-- Complex fixes may include a copyable AI-agent prompt block via `details_prompt`; the wrapper renders it as:
-
-````html
-<details><summary>Prompt for AI agents</summary>
-
-```text
-Implement the minimal fix for ... Preserve ... Add/adjust tests for ...
-```
-
-</details>
-````
+- Each inline comment must include Cubic's exact `Prompt for AI agents` section: `Check if this issue is valid...`, `<comment>...</comment>`, and `<file context>...</file context>`. Supply `file_context` in findings so the wrapper can render it.
 
 ## Safety
 - Report only verification that actually ran or came from queried GitHub checks.
