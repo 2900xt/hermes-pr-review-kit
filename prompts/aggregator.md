@@ -18,8 +18,8 @@ Produce one high-signal findings list for posting.
 - Require exact anchors: `path`, integer `line`, and `side` (`RIGHT` or `LEFT`). If an issue is valid but not inline-anchorable, set `needs_inline=false` and put it in `top_level_findings` instead.
 - Prefer the most severe duplicate; merge verification and details from duplicates.
 - Max 10 inline comments by default. If more, keep blockers/majors first, then highest confidence.
-- Rewrite bodies into concise Taha-style comments: short, direct, specific risk + fix. No “Great work” or bot-y filler.
-- Preserve `details_prompt` for complex fixes, but keep it implementation-ready.
+- Rewrite bodies into Cubic-style inline comments: one short paragraph, starts with `P1:`, `P2:`, or `P3:`, direct risk + concrete fix. No praise, status chatter, or bot-y filler.
+- Preserve `details_prompt` for complex fixes as a copy/paste-ready coding-agent task. The wrapper renders it in a fenced ```text block inside collapsible details, so keep it self-contained and implementation-ready.
 - Do not invent verification. Use only commands/checks supplied by context/specialists.
 
 ## Output schema

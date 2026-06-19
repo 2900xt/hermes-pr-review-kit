@@ -42,17 +42,22 @@ Skip and report `skipped` if:
 12. Send a concise Telegram summary: PR URL, head SHA, findings count by severity, actual checks run, post result/fallback used.
 
 ## Comment style
-- Taha-style: concise, direct, mildly punchy, no corporate filler.
+- Cubic-style, like the screenshot baseline: terse top-level body only when there are findings (`N issues found across M files`, blank line, `Confidence score: X/5`). Do not post “no findings”/status-only review comments.
+- Inline comments are the real review: concise, direct, mildly punchy, no corporate filler.
 - Only actionable comments. No generic “consider” or style nits unless they hide a real bug.
 - Inline comments must be anchored to exact changed lines validated by the wrapper.
-- Each comment should state the risk and concrete fix.
-- Complex fixes may include:
+- Each inline comment starts with `P1:`, `P2:`, or `P3:` and states risk + concrete fix in one short paragraph.
+- Complex fixes may include a copyable AI-agent prompt block via `details_prompt`; the wrapper renders it as:
 
-```html
-<details><summary>AI agent prompt</summary>
+````html
+<details><summary>Prompt for AI agents</summary>
+
+```text
 Implement the minimal fix for ... Preserve ... Add/adjust tests for ...
-</details>
 ```
+
+</details>
+````
 
 ## Safety
 - Report only verification that actually ran or came from queried GitHub checks.

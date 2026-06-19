@@ -247,12 +247,40 @@ def find_anchor(diff_map: dict[str, list[dict[str, Any]]], path: str, line: int,
     return None
 
 
+def finding_priority(finding: dict[str, Any]) -> str:
+    severity = str(finding.get("severity", "")).lower()
+    if severity in {"blocker", "major"}:
+        return "P1"
+    if severity == "minor":
+        return "P2"
+    return "P3"
+
+
+def format_comment_body(finding: dict[str, Any]) -> str:
+    body = str(finding.get("body") or finding.get("message") or "").strip()
+    title = str(finding.get("title") or "").strip()
+    prefix = finding_priority(finding)
+    if not body.startswith(("P0:", "P1:", "P2:", "P3:")):
+        body = f"{prefix}: {title or body}" if title and title not in body else f"{prefix}: {body}"
+
+    prompt = str(finding.get("details_prompt") or "").strip()
+    if prompt:
+        body += (
+            "\n\n<details><summary>Prompt for AI agents</summary>\n\n"
+            "```text\n"
+            f"{prompt.rstrip()}\n"
+            "```\n\n"
+            "</details>"
+        )
+    return body
+
+
 def review_comments_from_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     comments = []
     for f in findings:
         if not f.get("valid_inline", True):
             continue
-        body = str(f.get("body") or f.get("message") or "").strip()
+        body = format_comment_body(f)
         path = f.get("path")
         line = f.get("line") or f.get("new_line") or f.get("old_line")
         side = str(f.get("side") or "RIGHT").upper()
@@ -262,32 +290,21 @@ def review_comments_from_findings(findings: list[dict[str, Any]]) -> list[dict[s
 
 
 def build_review_body(findings: list[dict[str, Any]], status_payload: dict[str, Any] | None, summary_text: str | None, checks: list[str] | None = None) -> str:
-    blockers = [f for f in findings if str(f.get("severity", "")).lower() in {"blocker", "major"}]
-    lines: list[str] = []
-    if findings:
-        lines.append(f"Automated Hermes review found {len(findings)} validated finding(s).")
-    else:
-        lines.append("Automated Hermes review found no validated blockers.")
-    if checks:
-        lines.append("")
-        lines.append("Verified:")
-        lines.extend(f"- {c}" for c in checks[:8])
+    if not findings:
+        return ""
+    files = sorted({str(f.get("path")) for f in findings if f.get("path")})
+    score = max(1, min(5, round(sum({"high": 5, "medium": 3, "low": 1}.get(str(f.get("confidence", "medium")).lower(), 3) for f in findings) / len(findings))))
+    plural_issue = "issue" if len(findings) == 1 else "issues"
+    plural_file = "file" if len(files) == 1 else "files"
+    lines = [
+        f"{len(findings)} {plural_issue} found across {len(files)} {plural_file}",
+        "",
+        f"Confidence score: {score}/5",
+    ]
     if status_payload:
         resolved = [s for s in status_payload.get("statuses", []) if s.get("status") == "resolved" and s.get("confidence") != "low"]
-        still_open = [s for s in status_payload.get("statuses", []) if s.get("status") == "open" and s.get("confidence") != "low"]
-        if resolved or still_open:
-            lines.append("")
-            lines.append("Prior findings:")
-            if resolved:
-                lines.append(f"- {len(resolved)} look resolved in this head.")
-            if still_open:
-                lines.append(f"- {len(still_open)} still look open; not duplicating those comments.")
-    if summary_text:
-        lines.append("")
-        lines.append("Summary block was generated/updated separately in the PR description.")
-    if blockers:
-        lines.append("")
-        lines.append("Blocking risk: see inline comments.")
+        if resolved:
+            lines.extend(["", f"Resolved from prior review: {len(resolved)}"])
     return "\n".join(lines).strip() + "\n"
 
 
@@ -437,6 +454,9 @@ def cmd_post(args: argparse.Namespace) -> None:
     if event not in VALID_REVIEW_EVENTS:
         raise SystemExit(f"invalid review event {event}")
     body = args.body or build_review_body(findings, status_payload, summary_text)
+    if not body.strip() and not comments:
+        emit({"ok": True, "posted": "skipped", "reason": "no findings or review body", "comments": 0})
+        return
     payload: dict[str, Any] = {"commit_id": args.head, "event": event, "body": body}
     if comments:
         payload["comments"] = comments[: args.max_comments]
