@@ -39,7 +39,7 @@ from summary_lifecycle import (  # noqa: E402
 )
 
 REVIEWABLE_EVENTS = {"opened", "reopened", "synchronize", "ready_for_review", "manual", "cron"}
-VALID_REVIEW_EVENTS = {"APPROVE", "REQUEST_CHANGES", "COMMENT"}
+VALID_REVIEW_EVENTS = {"COMMENT"}
 DEFAULT_CHECK_PROFILES = SCRIPT_DIR / "check_profiles.json"
 
 
@@ -431,9 +431,9 @@ def cmd_post(args: argparse.Namespace) -> None:
     status_payload = read_json(args.status) if args.status else None
     summary_text = read_text(args.summary) if args.summary else None
     comments = review_comments_from_findings(findings)
-    has_blockers = any(str(f.get("severity", "")).lower() in {"blocker", "major"} for f in findings)
-    event = args.event or ("REQUEST_CHANGES" if has_blockers else "APPROVE")
-    event = event.upper()
+    event = "COMMENT"
+    if args.event and args.event.upper() != "COMMENT":
+        raise SystemExit("pr-review only posts COMMENT reviews by default; approve/request-changes must be done manually outside this wrapper")
     if event not in VALID_REVIEW_EVENTS:
         raise SystemExit(f"invalid review event {event}")
     body = args.body or build_review_body(findings, status_payload, summary_text)
