@@ -261,7 +261,10 @@ def format_comment_body(finding: dict[str, Any]) -> str:
     title = str(finding.get("title") or "").strip()
     prefix = finding_priority(finding)
     if not body.startswith(("P0:", "P1:", "P2:", "P3:")):
-        body = f"{prefix}: {title or body}" if title and title not in body else f"{prefix}: {body}"
+        if title and title not in body:
+            body = f"{prefix}: {title} — {body}"
+        else:
+            body = f"{prefix}: {body}"
 
     prompt = str(finding.get("details_prompt") or "").strip()
     if prompt:
