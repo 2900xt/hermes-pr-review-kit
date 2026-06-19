@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "defaults": {
+    "budget_sec": 300,
+    "max_output_bytes": 20000,
+    "repo_root": "/path/to/your/repo"
+  },
+  "profiles": [
+    {
+      "name": "tpstatus-viewer-js",
+      "patterns": ["tools/tpstatus-viewer/*.js"],
+      "commands": [
+        "node --check tools/tpstatus-viewer/app.js"
+      ]
+    },
+    {
+      "name": "tpstatus-viewer-python",
+      "patterns": ["tools/tpstatus-viewer/*.py"],
+      "commands": [
+        "python -m py_compile tools/tpstatus-viewer/serve.py"
+      ]
+    },
+    {
+      "name": "tpstatus-decoder-python",
+      "patterns": ["tools/tpstatus-decoder/*.py"],
+      "commands": [
+        "python -m py_compile tools/tpstatus-decoder/decode_tpstatus.py"
+      ]
+    },
+    {
+      "name": "error-definitions-python",
+      "patterns": ["tools/error-definitions/*.py"],
+      "commands": [
+        "python -m py_compile tools/error-definitions/generate_errors.py"
+      ]
+    },
+    {
+      "name": "logging-tools-python",
+      "patterns": ["tools/logging/*.py"],
+      "commands": [
+        "python -m py_compile tools/logging/dump-tpf-log.py"
+      ]
+    },
+    {
+      "name": "shell-scripts-syntax",
+      "patterns": ["scripts/*.sh", "scripts/**/*.sh"],
+      "commands": [
+        "bash -n scripts/style.sh",
+        "bash -n scripts/vigil-docker.sh",
+        "bash -n scripts/bootstrap-drone.sh",
+        "bash -n scripts/dev-deploy-drone.sh",
+        "bash -n scripts/firmware-platformio-build.sh",
+        "bash -n scripts/platformio-in-env.sh",
+        "bash -n scripts/setup.sh",
+        "bash -n scripts/lib/mission-controller-version.sh"
+      ]
+    },
+    {
+      "name": "atmega-common-headers",
+      "patterns": ["common/atmega/**"],
+      "commands": [
+        "./scripts/firmware-platformio-build.sh"
+      ]
+    },
+    {
+      "name": "lc-firmware",
+      "patterns": ["core/lc-firmware/**"],
+      "commands": [
+        "pio run -d core/lc-firmware"
+      ]
+    },
+    {
+      "name": "pendant-firmware",
+      "patterns": ["core/pendant-firmware/**"],
+      "commands": [
+        "pio run -d core/pendant-firmware"
+      ]
+    },
+    {
+      "name": "power-board-firmware",
+      "patterns": ["core/power-board-firmware/**"],
+      "commands": [
+        "pio run -d core/power-board-firmware"
+      ]
+    },
+    {
+      "name": "top-panel-firmware",
+      "patterns": ["core/top-panel-firmware/**"],
+      "commands": [
+        "pio run -d core/top-panel-firmware"
+      ]
+    },
+    {
+      "name": "gcs-firmware",
+      "patterns": ["core/gcs-firmware/**"],
+      "commands": [
+        "pio run -d core/gcs-firmware"
+      ]
+    },
+    {
+      "name": "nix-syntax",
+      "patterns": ["*.nix", "nix/**/*.nix"],
+      "commands": [
+        "nix flake check --no-build"
+      ]
+    },
+    {
+      "name": "python-scripts-compile",
+      "patterns": ["scripts/*.py", "tools/**/*.py"],
+      "commands": [
+        "python -m compileall -q scripts tools"
+      ]
+    }
+  ],
+  "safety": {
+    "destructive_commands_forbidden": true,
+    "network_allowed": false,
+    "notes": [
+      "Commands are intended as cheap local validation suggestions for changed-file profiles.",
+      "The wrapper must enforce timeouts and record exit code/stdout/stderr for commands it actually runs.",
+      "Do not report a command as verification unless it actually ran or was queried from GitHub checks."
+    ]
+  }
+}
